@@ -1,21 +1,16 @@
-export function renderBarChart(items = []) {
-  const max = Math.max(1, ...items.map(i => i.value));
+export function renderProgressCard({ label, pct, color, footerItems = [] }) {
   return `
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      ${items.map(item => {
-        const pct = Math.round((item.value / max) * 100);
-        return `
-          <div>
-            <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;">
-              <span>${item.label}</span>
-              <strong>${item.value}</strong>
-            </div>
-            <div style="height:8px;border-radius:999px;background:var(--bg-input);overflow:hidden;">
-              <div style="height:100%;width:${pct}%;background:${item.color || 'var(--primary)'};border-radius:999px;transition:width .35s ease;"></div>
-            </div>
-          </div>
-        `;
-      }).join('')}
+    <div style="padding:14px;border-radius:12px;background:var(--bg-input);border:1px solid var(--border-soft);display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+        <span style="color:var(--text-muted);font-weight:600;">${label}</span>
+        <strong>${pct}%</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${pct}%;background:${color};"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);">
+        ${footerItems.map(item => `<span>${item}</span>`).join('')}
+      </div>
     </div>
   `;
 }

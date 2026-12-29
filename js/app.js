@@ -1,7 +1,22 @@
 import { initialState } from './data/dummy.js';
-import { ROLE_MENUS, loginAs } from './auth.js';
-import { formatRupiah, maskNik, calcAge, generateSecurePassword, filterEligibleClasses, computeStandings } from './components/helpers.js';
-import { showToast, openModal, closeModal, badgeStatus } from './components/ui.js';
+import { MENUS, getRoleLabel } from './auth.js';
+import { resolveRoute } from './router.js';
+import { copyText, generateSecurePassword, filterEligibleClasses } from './components/helpers.js';
+import { showToast, openModal, closeModal, getBadge } from './components/ui.js';
+
+import { renderRingkasanPage } from './pages/ringkasan.js';
+import { renderTournamentsPage } from './pages/tournaments.js';
+import { renderClassesPage } from './pages/classes.js';
+import { renderKontingenPage } from './pages/kontingen.js';
+import { renderAthletesPage, renderRegisterAthletePage, renderEligibleCheckboxes } from './pages/athletes.js';
+import { renderKataTeamPage } from './pages/kata-team.js';
+import { renderVerifyDocsPage, renderPaymentPage, renderLogsPage } from './pages/verify.js';
+import { renderBracketPage } from './pages/bracket.js';
+import { renderResultsPage } from './pages/results.js';
+import { renderStandingsPage } from './pages/standings.js';
+import { renderAdminsPage } from './pages/admins.js';
+import { renderSettingsPage } from './pages/settings.js';
+import { renderProfilePage } from './pages/user.js';
 
 const state = structuredClone(initialState);
 
@@ -16,438 +31,145 @@ function toggleTheme() {
   render();
 }
 
-function themeButtonHtml() {
+function themeBtnHtml() {
   const isDark = state.theme === 'dark';
-  return `<button class="btn-icon" id="btn-toggle-theme" title="Ganti Tema (${isDark ? 'Mode Terang' : 'Mode Gelap'})">${isDark ? '☀️' : '🌙'}</button>`;
+  return `<button class="btn-icon" data-action="toggle-theme" title="Ganti Tema (${isDark ? 'Terang' : 'Gelap'})">
+    <i data-lucide="${isDark ? 'sun' : 'moon'}" style="width:17px;height:17px;"></i>
+  </button>`;
 }
 
-function renderLanding() {
+function renderPublicHome() {
   const t = state.tournaments[0];
-  const standings = computeStandings(state);
   return `
-    <div style="min-height:100vh;">
-      <header class="landing-nav">
+    <div style="min-height:100vh;display:flex;flex-direction:column;">
+      <header class="landing-nav glass-panel">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div class="brand-mark">P</div>
-          <div>
-            <div class="brand-name">PAKARATE</div>
-            <div class="brand-sub">Tournament System</div>
-          </div>
+          <div class="brand-mark">PK</div>
+          <div><div style="font-weight:800;line-height:1;">PAKARATE<span style="color:var(--primary);">.</span></div><div class="stat-sub" style="margin:0;">Tournament System</div></div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          ${themeButtonHtml()}
-          <button class="btn btn-secondary btn-sm" data-login="user">Masuk Kontingen</button>
-          <button class="btn btn-primary btn-sm" data-login="superadmin">Portal Admin</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${themeBtnHtml()}
+          <button class="btn btn-secondary btn-sm" data-role="kontingen">Login Kontingen</button>
+          <button class="btn btn-primary btn-sm" data-role="super_admin">Buka Dashboard</button>
         </div>
       </header>
 
       <section class="hero">
-        <span class="badge badge-info">${t.status}</span>
-        <h1 class="hero-title">${t.name}</h1>
-        <p style="color:var(--text-muted);max-width:640px;margin:0 auto;">${t.description} • ${t.location} • ${t.startDate} s.d. ${t.endDate}</p>
+        <div class="hero-grid">
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div>${getBadge(t.status)}</div>
+            <h1 class="hero-title">${t.name}</h1>
+            <p class="stat-sub" style="font-size:1rem;max-width:560px;">${t.description}</p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.86rem;">
+              <span class="glass-panel" style="padding:8px 14px;border-radius:12px;">📅 ${t.startDate} – ${t.endDate}</span>
+              <span class="glass-panel" style="padding:8px 14px;border-radius:12px;">📍 ${t.location}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button class="btn btn-primary" data-role="kontingen" data-nav="register-athlete">Daftar Kontingen Sekarang</button>
+              <button class="btn btn-secondary" data-action="scroll-standings">Lihat Klasemen</button>
+            </div>
+          </div>
 
-        <div class="countdown-row" id="countdown-box"></div>
-
-        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px;">
-          <button class="btn btn-primary" data-login="user">Daftar / Masuk Kontingen</button>
-          <button class="btn btn-secondary" data-login="admin">Masuk sebagai Admin</button>
-          <button class="btn btn-secondary" data-login="superadmin">Masuk Super Admin</button>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="bento-card">
+              <div class="stat-label" style="margin-bottom:12px;">COUNTDOWN PERTANDINGAN</div>
+              <div class="countdown-grid">
+                <div class="countdown-cell"><div style="font-size:1.5rem;font-weight:800;" id="cd-days">00</div><div class="stat-sub">Hari</div></div>
+                <div class="countdown-cell"><div style="font-size:1.5rem;font-weight:800;" id="cd-hours">00</div><div class="stat-sub">Jam</div></div>
+                <div class="countdown-cell"><div style="font-size:1.5rem;font-weight:800;" id="cd-mins">00</div><div class="stat-sub">Menit</div></div>
+                <div class="countdown-cell"><div style="font-size:1.5rem;font-weight:800;color:var(--primary);" id="cd-secs">00</div><div class="stat-sub">Detik</div></div>
+              </div>
+              <div style="border-top:1px solid var(--border-soft);margin-top:14px;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.82rem;">
+                <div><div class="stat-sub">Kontak Panitia</div><strong>${t.wa}</strong></div>
+                <div><div class="stat-sub">Batas Daftar</div><strong>${t.deadline}</strong></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="bento-card"><div class="stat-value" style="margin:0;">${t.kontingenCount}</div><div class="stat-sub">Kontingen Terdaftar</div></div>
+              <div class="bento-card"><div class="stat-value" style="margin:0;">${t.athleteCount}</div><div class="stat-sub">Atlet Siap Tanding</div></div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section style="max-width:1100px;margin:0 auto 48px;padding:0 20px;">
-        <div class="card">
-          <div class="card-title">
-            <span>Klasemen Medali Publik</span>
-            <span class="badge badge-neutral">Live Update</span>
-          </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Peringkat</th><th>Kontingen</th><th>Emas</th><th>Perak</th><th>Perunggu</th><th>Total</th></tr></thead>
-              <tbody>
-                ${standings.map((s, i) => `
-                  <tr class="${i < 3 ? `podium-${i + 1}` : ''}">
-                    <td>#${i + 1}</td>
-                    <td><strong>${s.name}</strong><div class="stat-sub">${s.city}</div></td>
-                    <td>${s.gold}</td><td>${s.silver}</td><td>${s.bronze}</td><td><strong>${s.total}</strong></td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <section id="klasemen-public" style="max-width:1200px;width:100%;margin:0 auto 48px;padding:0 20px;">
+        ${renderStandingsPage(state)}
       </section>
     </div>
   `;
 }
 
-function renderPageContent() {
-  const role = state.currentUser.role;
-  const route = state.activeRoute;
-  const t = state.tournaments[0];
-
-  if (route === 'ringkasan') {
-    const totalRevenue = state.kontingen.filter(k => k.paymentStatus === 'Lunas').length * t.feeKontingen + state.athletes.length * t.feeOpen;
-    return `
-      <div class="bento-grid">
-        <div class="card col-span-3"><div class="stat-label">Total Kontingen</div><div class="stat-value">${state.kontingen.length}</div><div class="stat-sub">Terdaftar aktif</div></div>
-        <div class="card col-span-3"><div class="stat-label">Total Atlet</div><div class="stat-value">${state.athletes.length}</div><div class="stat-sub">${state.athletes.filter(a => a.docStatus === 'Valid').length} dokumen valid</div></div>
-        <div class="card col-span-3"><div class="stat-label">Total Kelas</div><div class="stat-value">${state.classes.length}</div><div class="stat-sub">Open & Festival</div></div>
-        <div class="card col-span-3"><div class="stat-label">Total Pendapatan</div><div class="stat-value" style="font-size:1.35rem;">${formatRupiah(totalRevenue)}</div><div class="stat-sub">Estimasi terkumpul</div></div>
-
-        <div class="card col-span-8">
-          <div class="card-title"><span>Aktivitas Terbaru</span><span class="badge badge-info">${role.toUpperCase()}</span></div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Aktivitas</th><th>Aktor</th><th>Waktu</th></tr></thead>
-              <tbody>
-                ${state.auditLogs.map(l => `<tr><td>${l.action}</td><td>${l.actor}</td><td class="stat-sub">${l.time}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card col-span-4">
-          <div class="card-title"><span>Quick Action</span></div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            ${role === 'superadmin' ? `
-              <button class="btn btn-primary" data-nav="bracket">Generate Bagan Otomatis</button>
-              <button class="btn btn-secondary" data-nav="admins">Tambah Admin + Password</button>
-            ` : ''}
-            <button class="btn btn-secondary" data-nav="athletes">Lihat Data Atlet</button>
-            <button class="btn btn-secondary" data-nav="${role === 'user' ? 'user-payment' : 'verify-pay'}">Cek Status Pembayaran</button>
-          </div>
-        </div>
-      </div>
-    `;
+function getPageHtml() {
+  switch (state.page) {
+    case 'ringkasan': return renderRingkasanPage(state);
+    case 'tournaments': return renderTournamentsPage(state);
+    case 'classes': return renderClassesPage(state);
+    case 'kontingen': return renderKontingenPage(state);
+    case 'athletes': return renderAthletesPage(state);
+    case 'register-athlete': return renderRegisterAthletePage(state);
+    case 'kata-team': return renderKataTeamPage(state);
+    case 'verify-docs': return renderVerifyDocsPage(state);
+    case 'verify-pay':
+    case 'payment': return renderPaymentPage(state);
+    case 'bracket': return renderBracketPage(state);
+    case 'results': return renderResultsPage(state);
+    case 'standings': return renderStandingsPage(state);
+    case 'admins': return renderAdminsPage(state);
+    case 'settings': return renderSettingsPage(state);
+    case 'logs': return renderLogsPage(state);
+    case 'profile': return renderProfilePage(state);
+    default: return renderRingkasanPage(state);
   }
-
-  if (route === 'tournaments') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Manajemen Pertandingan</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Pertandingan</th><th>Jadwal</th><th>Lokasi</th><th>Biaya Open</th><th>Status</th></tr></thead>
-            <tbody>
-              ${state.tournaments.map(tr => `
-                <tr>
-                  <td><strong>${tr.name}</strong><div class="stat-sub">Batas: ${tr.regDeadline}</div></td>
-                  <td>${tr.startDate} s.d. ${tr.endDate}</td>
-                  <td>${tr.location}</td>
-                  <td>${formatRupiah(tr.feeOpen)}</td>
-                  <td>${badgeStatus(tr.status)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'classes') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Kelas Pertandingan (Open & Festival)</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Nama Kelas</th><th>Tipe</th><th>Jenis</th><th>Gender</th><th>Usia</th><th>Berat</th></tr></thead>
-            <tbody>
-              ${state.classes.map(c => `
-                <tr>
-                  <td><strong>${c.name}</strong><div class="stat-sub">${c.note}</div></td>
-                  <td><span class="badge ${c.type === 'Open' ? 'badge-info' : 'badge-neutral'}">${c.type}</span></td>
-                  <td>${c.kind}</td>
-                  <td>${c.gender}</td>
-                  <td>${c.minAge}-${c.maxAge} th</td>
-                  <td>${c.kind === 'Kumite Perorangan' ? `${c.minWeight}-${c.maxWeight} kg` : '-'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'kontingen') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Data Kontingen</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Kontingen</th><th>Kota</th><th>Manajer</th><th>Telepon</th><th>Status Pembayaran</th></tr></thead>
-            <tbody>
-              ${state.kontingen.map(k => `
-                <tr><td><strong>${k.name}</strong></td><td>${k.city}</td><td>${k.manager}</td><td>${k.phone}</td><td>${badgeStatus(k.paymentStatus)}</td></tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'athletes' || route === 'user-register') {
-    const list = role === 'user' ? state.athletes.filter(a => a.kontingenId === state.currentUser.kontingenId) : state.athletes;
-    return `
-      <div class="card">
-        <div class="card-title">
-          <span>${route === 'user-register' ? 'Pendaftaran Atlet Baru' : 'Data Atlet'}</span>
-          <button class="btn btn-primary btn-sm" id="btn-add-athlete">+ Tambah Atlet</button>
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Atlet</th><th>NIK (Masked)</th><th>Usia / BB</th><th>Kelas</th><th>Dokumen</th></tr></thead>
-            <tbody>
-              ${list.map(a => `
-                <tr>
-                  <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${a.name.slice(0,2).toUpperCase()}</div><div><strong>${a.name}</strong><div class="stat-sub">${a.gender}</div></div></div></td>
-                  <td>${maskNik(a.nik)}</td>
-                  <td>${calcAge(a.dob, t.startDate)} th / ${a.weight} kg</td>
-                  <td>${a.classes.length} kelas</td>
-                  <td>${badgeStatus(a.docStatus)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'kata-team') {
-    return `
-      <div class="bento-grid">
-        ${state.kataTeams.map(kt => `
-          <div class="card col-span-6">
-            <div class="card-title"><span>${kt.name}</span>${badgeStatus(kt.status)}</div>
-            <p class="stat-sub" style="margin-bottom:10px;">Open Kata Beregu • ${kt.gender} • Tarif: ${formatRupiah(kt.fee)}</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${kt.memberIds.map(id => {
-                const a = state.athletes.find(x => x.id === id);
-                return `<span class="badge badge-neutral">${a ? a.name : id}</span>`;
-              }).join('')}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  if (route === 'verify-doc') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Verifikasi Dokumen Atlet</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Atlet</th><th>NIK (Masked)</th><th>Dokumen</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>
-              ${state.athletes.map(a => `
-                <tr>
-                  <td><strong>${a.name}</strong><div class="stat-sub">${a.dob}</div></td>
-                  <td>${maskNik(a.nik)}</td>
-                  <td>${a.docName}</td>
-                  <td>${badgeStatus(a.docStatus)}</td>
-                  <td>
-                    <button class="btn btn-success btn-sm" data-doc-action="Valid" data-id="${a.id}">Valid</button>
-                    <button class="btn btn-danger btn-sm" data-doc-action="Ditolak" data-id="${a.id}">Tolak</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'verify-pay' || route === 'user-payment') {
-    const list = role === 'user' ? state.kontingen.filter(k => k.id === state.currentUser.kontingenId) : state.kontingen;
-    return `
-      <div class="card">
-        <div class="card-title"><span>${route === 'user-payment' ? 'Pembayaran Kontingen' : 'Verifikasi Pembayaran'}</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Kontingen</th><th>Bukti Transfer</th><th>Status</th>${role !== 'user' ? '<th>Aksi</th>' : ''}</tr></thead>
-            <tbody>
-              ${list.map(k => `
-                <tr>
-                  <td><strong>${k.name}</strong><div class="stat-sub">${t.bankName} ${t.accountNumber}</div></td>
-                  <td>${k.proofName || '-'}</td>
-                  <td>${badgeStatus(k.paymentStatus)}</td>
-                  ${role !== 'user' ? `<td>
-                    <button class="btn btn-success btn-sm" data-pay-action="Lunas" data-id="${k.id}">Lunas</button>
-                    <button class="btn btn-danger btn-sm" data-pay-action="Ditolak" data-id="${k.id}">Tolak</button>
-                  </td>` : ''}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'bracket') {
-    const eligible = state.athletes.filter(a => {
-      const k = state.kontingen.find(x => x.id === a.kontingenId);
-      return a.docStatus === 'Valid' && k && k.paymentStatus === 'Lunas';
-    });
-    return `
-      <div class="card">
-        <div class="card-title">
-          <span>Bagan Pertandingan Otomatis (${eligible.length} atlet siap bertanding)</span>
-          <button class="btn btn-secondary btn-sm" id="btn-bracket-config">Mode Juara 3: ${t.thirdPlaceMode === 'shared' ? 'Juara 3 Bersama' : 'Perebutan Juara 3'}</button>
-        </div>
-        <div class="bracket-grid">
-          <div class="bracket-round">
-            <div class="stat-label">Semifinal</div>
-            <div class="bracket-match">
-              <div class="bracket-slot winner"><span>${eligible[0]?.name || 'BYE'}</span><span>1</span></div>
-              <div class="bracket-slot"><span>${eligible[1]?.name || 'BYE'}</span><span>0</span></div>
-            </div>
-            <div class="bracket-match">
-              <div class="bracket-slot winner"><span>${eligible[2]?.name || 'BYE'}</span><span>2</span></div>
-              <div class="bracket-slot"><span>BYE</span><span>-</span></div>
-            </div>
-          </div>
-          <div class="bracket-round">
-            <div class="stat-label">Final</div>
-            <div class="bracket-match">
-              <div class="bracket-slot winner"><span>${eligible[0]?.name || 'TBD'}</span><span>🏆</span></div>
-              <div class="bracket-slot"><span>${eligible[2]?.name || 'TBD'}</span><span>-</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'results') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Hasil Pertandingan</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Kelas</th><th>Emas</th><th>Perak</th><th>Perunggu</th><th>Tanggal</th></tr></thead>
-            <tbody>
-              ${state.results.map(r => {
-                const c = state.classes.find(x => x.id === r.classId);
-                const g = state.kontingen.find(x => x.id === r.gold);
-                const s = state.kontingen.find(x => x.id === r.silver);
-                return `<tr><td>${c?.name || r.classId}</td><td>${g?.name || '-'}</td><td>${s?.name || '-'}</td><td>${r.bronze1 ? 'Terisi' : '-'}</td><td>${r.date}</td></tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'standings') {
-    const standings = computeStandings(state);
-    return `
-      <div class="card">
-        <div class="card-title"><span>Klasemen Medali</span></div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Peringkat</th><th>Kontingen</th><th>Emas</th><th>Perak</th><th>Perunggu</th><th>Total</th></tr></thead>
-            <tbody>
-              ${standings.map((s, i) => `
-                <tr class="${i < 3 ? `podium-${i + 1}` : ''}"><td>#${i + 1}</td><td><strong>${s.name}</strong></td><td>${s.gold}</td><td>${s.silver}</td><td>${s.bronze}</td><td><strong>${s.total}</strong></td></tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  if (route === 'admins') {
-    return `
-      <div class="card">
-        <div class="card-title"><span>Manajemen Admin & Password Generator</span></div>
-        <div class="form-grid" style="margin-bottom:20px;">
-          <div class="form-group">
-            <label>Panjang Password (default 6)</label>
-            <input type="number" id="pwd-length" class="form-control" value="6" min="6" max="24" />
-          </div>
-          <div class="form-group">
-            <label>Hasil Generator</label>
-            <input type="text" id="pwd-output" class="form-control" readonly placeholder="Klik Generate" />
-          </div>
-          <div class="form-group" style="justify-content:flex-end;flex-direction:row;align-items:flex-end;gap:8px;">
-            <button class="btn btn-primary" id="btn-gen-pwd">Generate Password</button>
-            <button class="btn btn-secondary" id="btn-copy-pwd">Copy</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
-            <tbody>
-              ${state.admins.map(a => `<tr><td><strong>${a.name}</strong></td><td>${a.email}</td><td>${a.role}</td><td>${badgeStatus('Valid')}</td></tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="card">
-      <div class="card-title"><span>${route === 'settings' ? 'Pengaturan Sistem' : route === 'audit-log' ? 'Riwayat Verifikasi' : 'Profil Kontingen'}</span></div>
-      <p class="stat-sub">Semua perubahan UI, tema (${state.theme}), dan alur data siap disambungkan ke Supabase Auth & PostgreSQL.</p>
-    </div>
-  `;
 }
 
-function renderApp() {
-  const menus = ROLE_MENUS[state.currentUser.role] || [];
+function renderDashboard() {
+  const menus = MENUS[state.role] || [];
   const mobileMenus = menus.slice(0, 5);
-
   return `
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark">P</div>
-          <div>
-            <div class="brand-name">PAKARATE</div>
-            <div class="brand-sub">${state.currentUser.role.toUpperCase()}</div>
+        <div class="brand-box">
+          <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" data-role="public">
+            <div class="brand-mark">PK</div>
+            <div><div style="font-weight:800;font-size:0.95rem;line-height:1;">PAKARATE<span style="color:var(--primary);">.</span></div><div class="stat-sub" style="margin:0;text-transform:uppercase;">${getRoleLabel(state.role)}</div></div>
           </div>
         </div>
         <nav class="nav-list">
           ${menus.map(m => `
-            <button class="nav-item ${state.activeRoute === m.id ? 'active' : ''}" data-nav="${m.id}">
-              <span>${m.icon}</span><span>${m.label}</span>
+            <button class="nav-item ${state.page === m.id ? 'active' : ''}" data-nav="${m.id}">
+              <i data-lucide="${m.icon}" style="width:16px;height:16px;flex-shrink:0;"></i>
+              <span>${m.label}</span>
             </button>
           `).join('')}
         </nav>
-        <button class="nav-item" id="btn-logout" style="margin-top:12px;color:var(--danger);">🚪 Keluar</button>
+        <div style="padding:12px;border-top:1px solid var(--border-soft);">
+          <button class="btn btn-secondary btn-sm" style="width:100%;" data-role="public"><i data-lucide="globe" style="width:14px;height:14px;"></i> Lihat Homepage</button>
+        </div>
       </aside>
 
       <div class="main-area">
         <header class="topbar">
-          <div>
-            <h2 style="font-size:1.1rem;font-weight:800;">${menus.find(m => m.id === state.activeRoute)?.label || 'Ringkasan'}</h2>
-            <div class="stat-sub">${state.currentUser.name}</div>
+          <div class="stat-sub" style="display:flex;align-items:center;gap:8px;font-weight:600;">
+            <span style="width:8px;height:8px;border-radius:999px;background:var(--success);"></span>
+            <span>${state.tournaments[0].name}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
-            ${themeButtonHtml()}
-            <button class="btn btn-secondary btn-sm" id="btn-logout-top">Keluar</button>
+            ${themeBtnHtml()}
+            <div class="role-switcher">
+              <button class="role-btn ${state.role === 'super_admin' ? 'active' : ''}" data-role="super_admin">Super Admin</button>
+              <button class="role-btn ${state.role === 'admin' ? 'active' : ''}" data-role="admin">Admin</button>
+              <button class="role-btn ${state.role === 'kontingen' ? 'active' : ''}" data-role="kontingen">Kontingen</button>
+            </div>
           </div>
         </header>
 
-        <main class="content">
-          ${renderPageContent()}
-        </main>
+        <main class="content">${getPageHtml()}</main>
       </div>
 
       <nav class="bottom-nav">
         ${mobileMenus.map(m => `
-          <button class="bottom-nav-btn ${state.activeRoute === m.id ? 'active' : ''}" data-nav="${m.id}">
-            <span style="font-size:1.05rem;">${m.icon}</span>
+          <button class="bottom-nav-btn ${state.page === m.id ? 'active' : ''}" data-nav="${m.id}">
+            <i data-lucide="${m.icon}" style="width:17px;height:17px;"></i>
             <span>${m.label.split(' ')[0]}</span>
           </button>
         `).join('')}
@@ -457,139 +179,322 @@ function renderApp() {
 }
 
 function bindEvents() {
-  document.getElementById('btn-toggle-theme')?.addEventListener('click', toggleTheme);
+  document.querySelectorAll('[data-action="toggle-theme"]').forEach(btn => {
+    btn.addEventListener('click', toggleTheme);
+  });
 
-  document.querySelectorAll('[data-login]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      loginAs(state, btn.dataset.login);
-      showToast(`Masuk sebagai ${state.currentUser.role.toUpperCase()}`);
+  document.querySelectorAll('[data-role]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.role = el.dataset.role;
+      const target = el.dataset.nav || (state.role === 'public' ? 'home' : 'ringkasan');
+      state.page = resolveRoute(state, target);
       render();
+      showToast(`Beralih ke tampilan: ${getRoleLabel(state.role)}`, 'info');
     });
   });
 
-  document.querySelectorAll('[data-nav]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.activeRoute = btn.dataset.nav;
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    if (el.hasAttribute('data-role')) return;
+    el.addEventListener('click', () => {
+      state.page = resolveRoute(state, el.dataset.nav);
       render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
 
-  const handleLogout = () => {
-    state.currentUser = null;
-    render();
+  document.querySelector('[data-action="scroll-standings"]')?.addEventListener('click', () => {
+    document.getElementById('klasemen-public')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => copyText(btn.dataset.copy, showToast));
+  });
+
+  // Dynamic Eligible Class Filter on Pendaftaran Atlet
+  const updateEligible = () => {
+    const box = document.getElementById('eligible-classes-box');
+    if (!box) return;
+    const dob = document.getElementById('reg-dob')?.value;
+    const gender = document.getElementById('reg-gender')?.value;
+    const weight = document.getElementById('reg-weight')?.value;
+    const eligible = filterEligibleClasses(state.classes, { dob, gender, weight }, state.tournaments[0].startDate);
+    box.innerHTML = renderEligibleCheckboxes(eligible);
   };
-  document.getElementById('btn-logout')?.addEventListener('click', handleLogout);
-  document.getElementById('btn-logout-top')?.addEventListener('click', handleLogout);
+  ['reg-dob', 'reg-gender', 'reg-weight'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', updateEligible);
+    document.getElementById(id)?.addEventListener('input', updateEligible);
+  });
 
-  // Verifikasi dokumen
-  document.querySelectorAll('[data-doc-action]').forEach(btn => {
+  document.getElementById('form-register-athlete')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('reg-name').value.trim();
+    const nik = document.getElementById('reg-nik').value.trim();
+    const dob = document.getElementById('reg-dob').value;
+    const gender = document.getElementById('reg-gender').value;
+    const weight = Number(document.getElementById('reg-weight').value);
+    if (!/^\d{16}$/.test(nik)) return showToast('NIK harus tepat 16 digit angka.', 'error');
+    if (state.athletes.some(a => a.tournamentId === state.activeTournamentId && a.nik === nik)) {
+      return showToast('NIK sudah terdaftar pada pertandingan ini.', 'error');
+    }
+    const chosen = [...document.querySelectorAll('input[name="reg-class"]:checked')].map(c => c.value);
+    const k = state.kontingens.find(x => x.id === state.activeKontingenId) || state.kontingens[0];
+    state.athletes.unshift({
+      id: 'A-' + String(Date.now()).slice(-4),
+      tournamentId: state.activeTournamentId,
+      kontingenId: k.id,
+      name, nik, dob, gender, weight,
+      kontingen: k.name,
+      classes: chosen.length ? chosen : ['Menunggu pemilihan kelas'],
+      docType: 'PDF', docName: `Dokumen_${name.split(' ')[0]}.pdf`,
+      status: 'Menunggu', note: ''
+    });
+    state.logs.unshift({ id: 'L-' + Date.now(), action: 'Pendaftaran Atlet Baru', target: `${name} (${k.name})`, status: 'Menunggu', admin: 'Sistem', time: 'Baru saja' });
+    showToast(`Atlet ${name} berhasil didaftarkan!`);
+    state.page = 'athletes';
+    render();
+  });
+
+  // Edit Athlete Warning Modal
+  document.querySelectorAll('[data-action="edit-athlete-warn"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal(`
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <h3 style="font-size:1.1rem;font-weight:800;">Konfirmasi Edit Data Atlet</h3>
+          <p class="stat-sub" style="font-size:0.88rem;">Anda akan mengubah data <strong>${btn.dataset.name}</strong>. Status verifikasi otomatis kembali menjadi <strong>Menunggu</strong>, kelas disaring ulang, dan pembayaran diverifikasi ulang jika kelas berubah.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="m-close">Batal</button>
+            <button class="btn btn-primary btn-sm" id="m-ok">Lanjutkan</button>
+          </div>
+        </div>
+      `, '480px');
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('m-ok')?.addEventListener('click', () => {
+        closeModal();
+        showToast('Perubahan disimpan. Status diubah ke Menunggu.', 'info');
+      });
+    });
+  });
+
+  // Preview Dokumen Modal
+  document.querySelectorAll('[data-action="preview-doc"]').forEach(btn => {
     btn.addEventListener('click', () => {
       const a = state.athletes.find(x => x.id === btn.dataset.id);
-      if (a) {
-        a.docStatus = btn.dataset.docAction;
-        state.auditLogs.unshift({ id: Date.now(), action: `Dokumen ${a.name} diubah ke ${a.docStatus}`, actor: state.currentUser.name, time: 'Baru saja' });
-        showToast(`Dokumen ${a.name}: ${a.docStatus}`);
-        render();
-      }
+      if (!a) return;
+      openModal(`
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><h3 style="font-size:1.05rem;font-weight:800;">Preview Dokumen: ${a.name}</h3><div class="stat-sub">${a.kontingen} • ${a.docName}</div></div>
+            <button class="btn-icon" id="m-close">✕</button>
+          </div>
+          <div style="height:180px;border-radius:14px;background:var(--bg-input);border:1px dashed var(--border-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+            <i data-lucide="file-image" style="width:36px;height:36px;color:var(--text-muted);"></i>
+            <div style="font-weight:600;font-size:0.86rem;">Simulasi Preview ${a.docType} — ${a.docName}</div>
+            <div class="stat-sub">NIK: ${a.nik} • Lahir: ${a.dob}</div>
+          </div>
+          <div class="form-group">
+            <label>Catatan Verifikator</label>
+            <textarea id="verif-note" rows="2" class="neo-input" placeholder="Tambahkan catatan...">${a.note || ''}</textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="btn btn-danger btn-sm" id="doc-reject">Tolak</button>
+            <button class="btn btn-success btn-sm" id="doc-valid">Tandai Valid</button>
+          </div>
+        </div>
+      `, '500px');
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      const saveDoc = (st) => {
+        a.status = st;
+        a.note = document.getElementById('verif-note')?.value || '';
+        state.logs.unshift({ id: 'L-' + Date.now(), action: st === 'Valid' ? 'Validasi Dokumen' : 'Tolak Dokumen', target: `${a.name} (${a.kontingen})`, status: st, admin: getRoleLabel(state.role), time: 'Baru saja' });
+        closeModal(); render();
+        showToast(`Dokumen ${a.name}: ${st}`, st === 'Valid' ? 'success' : 'error');
+      };
+      document.getElementById('doc-valid')?.addEventListener('click', () => saveDoc('Valid'));
+      document.getElementById('doc-reject')?.addEventListener('click', () => saveDoc('Ditolak'));
     });
   });
 
-  // Verifikasi pembayaran
+  // Verifikasi Pembayaran
   document.querySelectorAll('[data-pay-action]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const k = state.kontingen.find(x => x.id === btn.dataset.id);
-      if (k) {
-        k.paymentStatus = btn.dataset.payAction;
-        state.auditLogs.unshift({ id: Date.now(), action: `Pembayaran ${k.name} diubah ke ${k.paymentStatus}`, actor: state.currentUser.name, time: 'Baru saja' });
-        showToast(`Pembayaran ${k.name}: ${k.paymentStatus}`);
-        render();
-      }
-    });
-  });
-
-  // Password Generator
-  document.getElementById('btn-gen-pwd')?.addEventListener('click', () => {
-    const len = parseInt(document.getElementById('pwd-length').value, 10) || 6;
-    document.getElementById('pwd-output').value = generateSecurePassword(Math.max(6, len));
-  });
-  document.getElementById('btn-copy-pwd')?.addEventListener('click', () => {
-    const val = document.getElementById('pwd-output')?.value;
-    if (!val) return showToast('Generate password terlebih dahulu', 'warning');
-    navigator.clipboard.writeText(val);
-    showToast('Password disalin ke clipboard');
-  });
-
-  // Bracket mode modal
-  document.getElementById('btn-bracket-config')?.addEventListener('click', () => {
-    const t = state.tournaments[0];
-    openModal('Pengaturan Bagan — Juara 3', `
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <label style="display:flex;gap:8px;align-items:center;"><input type="radio" name="third" value="shared" ${t.thirdPlaceMode === 'shared' ? 'checked' : ''} /> Juara 3 bersama (default)</label>
-        <label style="display:flex;gap:8px;align-items:center;"><input type="radio" name="third" value="playoff" ${t.thirdPlaceMode === 'playoff' ? 'checked' : ''} /> Perebutan juara 3 melalui pertandingan khusus</label>
-      </div>
-    `, `<button class="btn btn-primary" id="save-bracket-cfg">Simpan Pengaturan</button>`);
-    document.getElementById('save-bracket-cfg')?.addEventListener('click', () => {
-      const checked = document.querySelector('input[name="third"]:checked');
-      if (checked) t.thirdPlaceMode = checked.value;
-      closeModal();
-      showToast('Pengaturan bagan disimpan');
+      const k = state.kontingens.find(x => x.id === btn.dataset.id);
+      if (!k) return;
+      k.paymentStatus = btn.dataset.payAction;
+      state.logs.unshift({ id: 'L-' + Date.now(), action: 'Verifikasi Pembayaran', target: `${k.name}`, status: k.paymentStatus, admin: getRoleLabel(state.role), time: 'Baru saja' });
       render();
+      showToast(`Pembayaran ${k.name}: ${k.paymentStatus}`, k.paymentStatus === 'Lunas' ? 'success' : 'error');
     });
   });
 
-  // Tambah Atlet Modal
-  document.getElementById('btn-add-athlete')?.addEventListener('click', () => {
-    openModal('Pendaftaran Atlet Baru', `
-      <div class="form-grid">
-        <div class="form-group"><label>Nama Lengkap</label><input id="m-name" class="form-control" placeholder="Nama atlet" /></div>
-        <div class="form-group"><label>NIK (16 digit angka)</label><input id="m-nik" class="form-control" maxlength="16" placeholder="7371..." /></div>
-        <div class="form-group"><label>Tanggal Lahir</label><input id="m-dob" type="date" class="form-control" value="2014-05-01" /></div>
-        <div class="form-group"><label>Gender</label><select id="m-gender" class="form-control"><option>Putra</option><option>Putri</option></select></div>
-        <div class="form-group"><label>Berat Badan (kg)</label><input id="m-weight" type="number" class="form-control" value="42" /></div>
-      </div>
-    `, `<button class="btn btn-primary" id="save-athlete">Simpan Atlet</button>`);
-    document.getElementById('save-athlete')?.addEventListener('click', () => {
-      const name = document.getElementById('m-name').value.trim();
-      const nik = document.getElementById('m-nik').value.trim();
-      if (!name || !/^\d{16}$/.test(nik)) return showToast('Nama wajib diisi dan NIK harus 16 digit angka', 'danger');
-      if (state.athletes.some(a => a.tournamentId === 'T-001' && a.nik === nik)) return showToast('NIK sudah terdaftar pada pertandingan ini', 'danger');
-      const dob = document.getElementById('m-dob').value;
-      const gender = document.getElementById('m-gender').value;
-      const weight = Number(document.getElementById('m-weight').value);
-      const eligible = filterEligibleClasses(state.classes, { dob, gender, weight }, state.tournaments[0].startDate);
-      state.athletes.unshift({
-        id: 'A-' + Date.now(), tournamentId: 'T-001', kontingenId: state.currentUser.kontingenId || 'K-01',
-        name, nik, dob, gender, weight, docName: 'dokumen-baru.pdf', docStatus: 'Menunggu', docNote: '',
-        classes: eligible.slice(0, 1).map(c => c.id)
+  // Tambah Pertandingan Modal
+  document.querySelectorAll('[data-action="open-add-tournament"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal(`
+        <form id="form-add-tournament" style="display:flex;flex-direction:column;gap:14px;">
+          <h3 style="font-size:1.1rem;font-weight:800;">Tambah Pertandingan Baru</h3>
+          <div class="form-grid">
+            <div class="form-group" style="grid-column:span 2;"><label>Nama Pertandingan</label><input required id="t-name" class="neo-input" placeholder="Piala Gubernur Sulsel 2027" /></div>
+            <div class="form-group"><label>Tanggal Mulai</label><input required id="t-start" type="date" class="neo-input" value="2027-03-10" /></div>
+            <div class="form-group"><label>Tanggal Selesai</label><input required id="t-end" type="date" class="neo-input" value="2027-03-12" /></div>
+            <div class="form-group"><label>Lokasi</label><input required id="t-loc" class="neo-input" placeholder="GOR / Sport Center" /></div>
+            <div class="form-group"><label>Status</label><select id="t-status" class="neo-input"><option>Draft</option><option>Pendaftaran Dibuka</option></select></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="m-close">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Pertandingan</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('m-close')?.addEventListener('click', closeModal);
+      document.getElementById('form-add-tournament')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.tournaments.unshift({
+          id: 'T-' + String(state.tournaments.length + 1).padStart(3, '0'),
+          name: document.getElementById('t-name').value.trim(),
+          description: 'Kejuaraan karate terbaru.',
+          startDate: document.getElementById('t-start').value,
+          endDate: document.getElementById('t-end').value,
+          deadline: document.getElementById('t-start').value,
+          location: document.getElementById('t-loc').value.trim(),
+          kontingenCount: 0, athleteCount: 0,
+          status: document.getElementById('t-status').value,
+          fees: { kontingen: 250000, open: 200000, festival: 150000, kataTeam: 450000 },
+          bank: { name: 'Bank Mandiri', acc: '170-00-0987654-3', holder: 'Panitia' },
+          wa: '0812-3456-7890', thirdPlaceMode: 'Juara 3 Bersama'
+        });
+        closeModal(); render();
+        showToast('Pertandingan berhasil ditambahkan!');
       });
-      closeModal();
-      showToast(`Atlet ${name} ditambahkan (Status: Menunggu Verifikasi)`);
-      render();
     });
   });
 
-  // Countdown pada Landing Page
-  const cd = document.getElementById('countdown-box');
-  if (cd) {
-    const target = new Date(state.tournaments[0].startDate).getTime();
-    const diff = Math.max(0, target - Date.now());
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    cd.innerHTML = `
-      <div class="countdown-box"><div class="stat-value">${d}</div><div class="stat-sub">Hari</div></div>
-      <div class="countdown-box"><div class="stat-value">${h}</div><div class="stat-sub">Jam</div></div>
-      <div class="countdown-box"><div class="stat-value">${m}</div><div class="stat-sub">Menit</div></div>
-    `;
-  }
+  // Pengaturan Juara 3 Modal
+  document.querySelector('[data-action="open-third-place"]')?.addEventListener('click', () => {
+    const t = state.tournaments[0];
+    openModal(`
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <h3 style="font-size:1.1rem;font-weight:800;">Pengaturan Juara 3</h3>
+        <label style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--bg-input);border:1px solid var(--border-soft);cursor:pointer;">
+          <input type="radio" name="thirdMode" value="Juara 3 Bersama" ${t.thirdPlaceMode === 'Juara 3 Bersama' ? 'checked' : ''} />
+          <div><strong>Juara 3 Bersama (Default)</strong><div class="stat-sub">Kedua semifinalis kalah otomatis meraih perunggu.</div></div>
+        </label>
+        <label style="display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--bg-input);border:1px solid var(--border-soft);cursor:pointer;">
+          <input type="radio" name="thirdMode" value="Perebutan Juara 3" ${t.thirdPlaceMode === 'Perebutan Juara 3' ? 'checked' : ''} />
+          <div><strong>Perebutan Juara 3 Khusus</strong><div class="stat-sub">Diadakan pertandingan khusus penentuan perunggu.</div></div>
+        </label>
+        <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary btn-sm" id="save-third">Simpan</button></div>
+      </div>
+    `, '460px');
+    document.getElementById('save-third')?.addEventListener('click', () => {
+      const checked = document.querySelector('input[name="thirdMode"]:checked');
+      if (checked) t.thirdPlaceMode = checked.value;
+      closeModal(); render();
+      showToast('Konfigurasi Juara 3 disimpan!');
+    });
+  });
+
+  document.querySelector('[data-action="toast-bracket"]')?.addEventListener('click', () => showToast('Bagan berhasil di-generate ulang!'));
+
+  // Input Hasil Pertandingan
+  document.getElementById('form-add-result')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.resultsHistory.unshift({
+      id: 'R-' + Date.now(),
+      className: document.getElementById('res-class').value,
+      gold: document.getElementById('res-gold').value.trim(),
+      silver: document.getElementById('res-silver').value.trim(),
+      bronze: state.tournaments[0].thirdPlaceMode,
+      mode: state.tournaments[0].thirdPlaceMode,
+      time: 'Baru saja'
+    });
+    showToast('Hasil pertandingan disimpan!');
+    render();
+  });
+
+  // Password Generator & Tambah Admin
+  document.querySelector('[data-action="gen-pwd"]')?.addEventListener('click', () => {
+    const len = Number(document.getElementById('pw-len')?.value || 6);
+    const out = document.getElementById('pw-output');
+    if (out) out.value = generateSecurePassword(len);
+  });
+  document.querySelector('[data-action="copy-pwd"]')?.addEventListener('click', () => {
+    const val = document.getElementById('pw-output')?.value;
+    if (val) copyText(val, showToast);
+  });
+  document.querySelector('[data-action="open-add-admin"]')?.addEventListener('click', () => {
+    openModal(`
+      <form id="form-add-admin" style="display:flex;flex-direction:column;gap:12px;">
+        <h3 style="font-size:1.05rem;font-weight:800;">Buat Akun Admin Baru</h3>
+        <input required id="adm-name" class="neo-input" placeholder="Nama Lengkap" />
+        <input required id="adm-email" type="email" class="neo-input" placeholder="Email Admin" />
+        <div style="display:flex;gap:8px;">
+          <input id="modal-pw" readonly value="${generateSecurePassword(6)}" class="neo-input" style="font-family:monospace;" />
+          <button type="button" class="btn btn-secondary btn-sm" id="modal-gen">Acak 8</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="m-close">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm">Simpan Admin</button>
+        </div>
+      </form>
+    `, '440px');
+    document.getElementById('m-close')?.addEventListener('click', closeModal);
+    document.getElementById('modal-gen')?.addEventListener('click', () => {
+      document.getElementById('modal-pw').value = generateSecurePassword(8);
+    });
+    document.getElementById('form-add-admin')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.admins.unshift({
+        id: 'ADM-' + String(state.admins.length + 1).padStart(2, '0'),
+        name: document.getElementById('adm-name').value.trim(),
+        email: document.getElementById('adm-email').value.trim(),
+        role: 'Admin Verifikator', status: 'Aktif', lastLogin: 'Belum login'
+      });
+      closeModal(); render();
+      showToast('Akun Admin dibuat!');
+    });
+  });
+
+  // Profil Kontingen
+  document.getElementById('form-profile')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const k = state.kontingens.find(x => x.id === state.activeKontingenId) || state.kontingens[0];
+    k.name = document.getElementById('prof-name').value.trim();
+    k.city = document.getElementById('prof-city').value.trim();
+    k.manager = document.getElementById('prof-manager').value.trim();
+    k.phone = document.getElementById('prof-phone').value.trim();
+    showToast('Profil kontingen berhasil diperbarui!');
+  });
+
+  updateCountdown();
+}
+
+function updateCountdown() {
+  const dEl = document.getElementById('cd-days');
+  if (!dEl) return;
+  const target = new Date(state.tournaments[0].startDate + 'T08:00:00').getTime();
+  const diff = Math.max(0, target - Date.now());
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  dEl.textContent = String(d).padStart(2, '0');
+  document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
+  document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
+  document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
 }
 
 function render() {
-  const root = document.getElementById('app');
-  if (!root) return;
-  root.innerHTML = state.currentUser ? renderApp() : renderLanding();
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.innerHTML = state.role === 'public' ? renderPublicHome() : renderDashboard();
+  window.lucide?.createIcons();
   bindEvents();
 }
 
+document.getElementById('modal-root')?.addEventListener('click', (e) => {
+  if (e.target.id === 'modal-root') closeModal();
+});
+
+setInterval(updateCountdown, 1000);
 applyTheme(state.theme);
 render();

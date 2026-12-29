@@ -1,27 +1,37 @@
-import { formatRupiah } from '../components/helpers.js';
-import { badgeStatus } from '../components/ui.js';
-import { createTable } from '../components/ui-builder.js';
+import { getBadge } from '../components/ui.js';
 
 export function renderTournamentsPage(state) {
   return `
-    <div class="card">
-      <div class="card-title">
-        <span>Manajemen Pertandingan</span>
-        <button class="btn btn-primary btn-sm" id="btn-add-tournament">+ Tambah Pertandingan</button>
+    <div class="animate-fade-up" style="display:flex;flex-direction:column;gap:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1 style="font-size:1.5rem;font-weight:800;">Manajemen Pertandingan</h1>
+          <p class="stat-sub">Kelola jadwal, biaya kelas, rekening pembayaran, dan status pertandingan.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-add-tournament"><i data-lucide="plus" style="width:15px;height:15px;"></i> Tambah Pertandingan</button>
       </div>
-      ${createTable(
-        ['Pertandingan', 'Jadwal', 'Lokasi', 'Biaya Open / Festival', 'Kontak Panitia', 'Status'],
-        state.tournaments.map(tr => `
-          <tr>
-            <td><strong>${tr.name}</strong><div class="stat-sub">Batas Daftar: ${tr.regDeadline}</div></td>
-            <td>${tr.startDate} s.d. ${tr.endDate}</td>
-            <td>${tr.location}</td>
-            <td>${formatRupiah(tr.feeOpen)} / ${formatRupiah(tr.feeFestival)}</td>
-            <td>${tr.contactName}<div class="stat-sub">${tr.whatsapp}</div></td>
-            <td>${badgeStatus(tr.status)}</td>
-          </tr>
-        `).join('')
-      )}
+      <div class="bento-grid">
+        ${state.tournaments.map(t => `
+          <div class="bento-card col-span-4" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span class="stat-sub" style="font-family:monospace;">${t.id}</span>
+                ${getBadge(t.status)}
+              </div>
+              <h3 style="font-size:1.05rem;font-weight:800;line-height:1.3;">${t.name}</h3>
+              <div class="stat-sub" style="margin-top:10px;display:flex;flex-direction:column;gap:4px;">
+                <span>📅 ${t.startDate} s/d ${t.endDate}</span>
+                <span>📍 ${t.location}</span>
+                <span>⏳ Batas Daftar: ${t.deadline}</span>
+              </div>
+            </div>
+            <div style="border-top:1px solid var(--border-soft);padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;">
+              <strong>${t.kontingenCount} Kontingen • ${t.athleteCount} Atlet</strong>
+              <span style="color:var(--primary);font-weight:700;">${t.thirdPlaceMode}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
     </div>
   `;
 }

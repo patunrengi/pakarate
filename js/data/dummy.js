@@ -1,62 +1,118 @@
 export const initialState = {
   theme: localStorage.getItem('pakarate_theme') || 'dark',
-  currentUser: null, // null = Landing Page publik
-  activeRoute: 'ringkasan',
+  role: 'super_admin', // 'public' | 'super_admin' | 'admin' | 'kontingen'
+  page: 'ringkasan',
+  activeTournamentId: 'T-001',
+  activeKontingenId: 'K-01',
+
   tournaments: [
     {
       id: 'T-001',
-      name: 'Kejurnas Karate PAKARATE Open 2027',
-      description: 'Kejuaraan nasional karate terbuka kategori Open & Festival.',
-      startDate: '2027-02-20',
-      endDate: '2027-02-22',
-      regDeadline: '2027-02-10',
+      name: 'Kejuaraan Nasional Karate Open 2026',
+      description: 'Platform manajemen turnamen karate terpadu dengan verifikasi dokumen otomatis, bagan digital presisi, dan klasemen medali real-time.',
+      startDate: '2026-12-30',
+      endDate: '2027-01-02',
+      deadline: '2026-12-20',
       location: 'GOR Sudiang, Makassar',
+      kontingenCount: 42,
+      athleteCount: 386,
       status: 'Pendaftaran Dibuka',
-      feeKontingen: 250000,
-      feeOpen: 300000,
-      feeFestival: 250000,
-      feeTeam: 450000,
-      bankName: 'Bank Mandiri',
-      accountNumber: '152-00-1982736-4',
-      accountHolder: 'Panitia Pelaksana PAKARATE',
-      contactName: 'Rendra Saputra',
-      whatsapp: '6281234567890',
-      thirdPlaceMode: 'shared' // 'shared' | 'playoff'
+      fees: { kontingen: 250000, open: 200000, festival: 150000, kataTeam: 450000 },
+      bank: { name: 'Bank Mandiri', acc: '170-00-0987654-3', holder: 'Panitia Pakarate Open 2026' },
+      wa: '0812-3456-7890',
+      thirdPlaceMode: 'Juara 3 Bersama'
+    },
+    {
+      id: 'T-002',
+      name: 'Sulsel Karate Championship IV',
+      description: 'Kejuaraan tingkat provinsi Sulawesi Selatan untuk kategori pelajar dan umum.',
+      startDate: '2027-02-14',
+      endDate: '2027-02-16',
+      deadline: '2027-02-01',
+      location: 'Sport Center Wajo, Sengkang',
+      kontingenCount: 18,
+      athleteCount: 142,
+      status: 'Draft',
+      fees: { kontingen: 150000, open: 175000, festival: 125000, kataTeam: 350000 },
+      bank: { name: 'BRI', acc: '0049-01-002345-50-2', holder: 'FORKI Wajo' },
+      wa: '0821-9876-5432',
+      thirdPlaceMode: 'Perebutan Juara 3'
+    },
+    {
+      id: 'T-003',
+      name: 'Piala Walikota Cup 2026',
+      description: 'Kejuaraan tahunan Piala Walikota Makassar.',
+      startDate: '2026-08-10',
+      endDate: '2026-08-12',
+      deadline: '2026-07-31',
+      location: 'GOR Mattoanging, Makassar',
+      kontingenCount: 35,
+      athleteCount: 290,
+      status: 'Selesai',
+      fees: { kontingen: 200000, open: 180000, festival: 130000, kataTeam: 400000 },
+      bank: { name: 'BNI', acc: '0897654321', holder: 'Panitia Walikota Cup' },
+      wa: '0813-2222-3333',
+      thirdPlaceMode: 'Juara 3 Bersama'
     }
   ],
+
   classes: [
-    { id: 'C-1', tournamentId: 'T-001', name: 'Open Kata Perorangan Pemula Putra', type: 'Open', kind: 'Kata Perorangan', ageGroup: 'Pemula', gender: 'Putra', minAge: 10, maxAge: 13, minWeight: 0, maxWeight: 999, note: 'Wajib sabuk minimal hijau' },
-    { id: 'C-2', tournamentId: 'T-001', name: 'Open Kumite -45kg Pemula Putra', type: 'Open', kind: 'Kumite Perorangan', ageGroup: 'Pemula', gender: 'Putra', minAge: 10, maxAge: 13, minWeight: 35, maxWeight: 45, note: 'Timbang badan H-1' },
-    { id: 'C-3', tournamentId: 'T-001', name: 'Festival Kata Perorangan Pra-Pemula Putri', type: 'Festival', kind: 'Kata Perorangan', ageGroup: 'Pra-Pemula', gender: 'Putri', minAge: 8, maxAge: 11, minWeight: 0, maxWeight: 999, note: 'Sistem gugur mini' },
-    { id: 'C-4', tournamentId: 'T-001', name: 'Open Kata Beregu Pemula Putra', type: 'Open', kind: 'Kata Beregu', ageGroup: 'Pemula', gender: 'Putra', minAge: 10, maxAge: 13, minWeight: 0, maxWeight: 999, note: 'Tepat 3 atlet satu kontingen' },
-    { id: 'C-5', tournamentId: 'T-001', name: 'Open Kumite -55kg Kadet Putra', type: 'Open', kind: 'Kumite Perorangan', ageGroup: 'Kadet', gender: 'Putra', minAge: 14, maxAge: 16, minWeight: 46, maxWeight: 55, note: 'Timbang badan resmi' },
-    { id: 'C-6', tournamentId: 'T-001', name: 'Festival Kumite -40kg Pemula Putri', type: 'Festival', kind: 'Kumite Perorangan', ageGroup: 'Pemula', gender: 'Putri', minAge: 10, maxAge: 13, minWeight: 30, maxWeight: 40, note: 'Perlindungan lengkap' }
+    { id: 'C-01', name: 'Kata Perorangan Pemula Putra', type: 'Open', category: 'Kata Perorangan', ageGroup: 'Pemula', gender: 'Putra', minAge: 12, maxAge: 17, minWeight: null, maxWeight: null, note: 'Wajib menggunakan sabuk coklat ke atas.' },
+    { id: 'C-02', name: 'Kumite -50 kg Kadet Putra', type: 'Open', category: 'Kumite Perorangan', ageGroup: 'Kadet', gender: 'Putra', minAge: 14, maxAge: 17, minWeight: 0, maxWeight: 50, note: 'Wajib pelindung gigi, hand & foot protector.' },
+    { id: 'C-03', name: 'Kumite -53 kg Junior Putri', type: 'Open', category: 'Kumite Perorangan', ageGroup: 'Junior', gender: 'Putri', minAge: 16, maxAge: 18, minWeight: 0, maxWeight: 53, note: 'Aturan WKF terbaru.' },
+    { id: 'C-04', name: 'Kata Beregu Junior Putra', type: 'Open', category: 'Kata Beregu', ageGroup: 'Junior', gender: 'Putra', minAge: 14, maxAge: 18, minWeight: null, maxWeight: null, note: 'Hanya tersedia pada kelas Open. Tepat 3 atlet.' },
+    { id: 'C-05', name: 'Kata Perorangan Usia Dini Putri', type: 'Festival', category: 'Kata Perorangan', ageGroup: 'Usia Dini', gender: 'Putri', minAge: 8, maxAge: 11, minWeight: null, maxWeight: null, note: 'Sistem gugur mini / bagan 4.' },
+    { id: 'C-06', name: 'Kumite +55 kg Junior Putra', type: 'Festival', category: 'Kumite Perorangan', ageGroup: 'Junior', gender: 'Putra', minAge: 15, maxAge: 18, minWeight: 55, maxWeight: 120, note: 'Maksimal 1 kelas Festival Kumite per atlet.' },
+    { id: 'C-07', name: 'Kata Beregu Senior Putri', type: 'Open', category: 'Kata Beregu', ageGroup: 'Senior', gender: 'Putri', minAge: 18, maxAge: 35, minWeight: null, maxWeight: null, note: 'Tepat 3 atlet dari kontingen sama.' },
+    { id: 'C-08', name: 'Kumite -61 kg Senior Putri', type: 'Open', category: 'Kumite Perorangan', ageGroup: 'Senior', gender: 'Putri', minAge: 18, maxAge: 35, minWeight: 55, maxWeight: 61, note: 'Penimbangan resmi H-1.' }
   ],
-  kontingen: [
-    { id: 'K-01', name: 'Inkai Sulawesi Selatan', city: 'Makassar', manager: 'Budi Santoso', phone: '081244556677', paymentStatus: 'Lunas', proofName: 'bukti-inkai-sulsel.jpg', paymentNote: 'Transfer sesuai tagihan' },
-    { id: 'K-02', name: 'Lemkari Wajo', city: 'Sengkang', manager: 'Andi Rahmat', phone: '081355667788', paymentStatus: 'Menunggu Verifikasi', proofName: 'tf-lemkari-wajo.pdf', paymentNote: '' },
-    { id: 'K-03', name: 'Forki Gowa Dojo', city: 'Sungguminasa', manager: 'Siti Aminah', phone: '085299887766', paymentStatus: 'Belum Bayar', proofName: '', paymentNote: '' }
+
+  kontingens: [
+    { id: 'K-01', name: 'INKAI Wajo Raya', city: 'Wajo, Sulsel', manager: 'Andi Muh. Fajar', phone: '0812-4411-9080', athletes: 18, paymentStatus: 'Lunas', totalFee: 3450000, proofName: 'bukti-inkai-wajo.jpg', note: 'Transfer terverifikasi' },
+    { id: 'K-02', name: 'FORKI Makassar Utara', city: 'Makassar, Sulsel', manager: 'Rizky Pratama', phone: '0813-5522-1199', athletes: 24, paymentStatus: 'Lunas', totalFee: 4900000, proofName: 'bukti-forki-mks.pdf', note: 'Sesuai tagihan' },
+    { id: 'K-03', name: 'Lemkari Bone Academy', city: 'Bone, Sulsel', manager: 'Siti Rahmawati', phone: '0852-9900-1234', athletes: 12, paymentStatus: 'Menunggu Verifikasi', totalFee: 2350000, proofName: 'tf-lemkari-bone.png', note: '' },
+    { id: 'K-04', name: 'Inkanas Parepare Club', city: 'Parepare, Sulsel', manager: 'Hendra Wijaya', phone: '0821-7788-4455', athletes: 15, paymentStatus: 'Belum Bayar', totalFee: 2800000, proofName: '', note: '' },
+    { id: 'K-05', name: 'BKC Gowa Dojo', city: 'Gowa, Sulsel', manager: 'Dedi Kurniawan', phone: '0811-6677-3322', athletes: 9, paymentStatus: 'Ditolak', totalFee: 1750000, proofName: 'tf-buram.jpg', note: 'Nominal kurang Rp 150.000' }
   ],
+
   athletes: [
-    { id: 'A-101', tournamentId: 'T-001', kontingenId: 'K-01', name: 'Muhammad Rizky', nik: '7371011205140001', dob: '2014-05-12', gender: 'Putra', weight: 42, docName: 'kk-rizky.pdf', docStatus: 'Valid', docNote: 'Sesuai', classes: ['C-1', 'C-2'] },
-    { id: 'A-102', tournamentId: 'T-001', kontingenId: 'K-01', name: 'Fajar Pratama', nik: '7371010408140002', dob: '2014-08-04', gender: 'Putra', weight: 41, docName: 'akte-fajar.jpg', docStatus: 'Valid', docNote: 'Sesuai', classes: ['C-1'] },
-    { id: 'A-103', tournamentId: 'T-001', kontingenId: 'K-01', name: 'Dimas Arya', nik: '7371012110140003', dob: '2014-10-21', gender: 'Putra', weight: 44, docName: 'akte-dimas.png', docStatus: 'Valid', docNote: 'Sesuai', classes: ['C-2'] },
-    { id: 'A-104', tournamentId: 'T-001', kontingenId: 'K-02', name: 'Andi Saputra', nik: '7313011503120004', dob: '2012-03-15', gender: 'Putra', weight: 52, docName: 'kk-andi.pdf', docStatus: 'Menunggu', docNote: '', classes: ['C-5'] },
-    { id: 'A-105', tournamentId: 'T-001', kontingenId: 'K-03', name: 'Nadia Putri', nik: '7306010907170005', dob: '2017-07-09', gender: 'Putri', weight: 32, docName: 'akte-nadia.jpg', docStatus: 'Valid', docNote: 'Sesuai', classes: ['C-3'] }
+    { id: 'A-001', tournamentId: 'T-001', kontingenId: 'K-01', name: 'Muhammad Alif Hidayat', nik: '7313011504090001', dob: '2009-04-15', gender: 'Putra', weight: 49, kontingen: 'INKAI Wajo Raya', classes: ['Kumite -50 kg Kadet Putra', 'Kata Perorangan Pemula Putra'], docType: 'PDF', docName: 'Akte_Alif.pdf', status: 'Valid', note: 'Sesuai akte & KK.' },
+    { id: 'A-002', tournamentId: 'T-001', kontingenId: 'K-02', name: 'Naila Az-Zahra', nik: '7371025208090004', dob: '2009-08-12', gender: 'Putri', weight: 51, kontingen: 'FORKI Makassar Utara', classes: ['Kumite -53 kg Junior Putri'], docType: 'JPG', docName: 'KTP_Naila.jpg', status: 'Valid', note: '' },
+    { id: 'A-003', tournamentId: 'T-001', kontingenId: 'K-03', name: 'Ahmad Fauzan', nik: '7308041011090002', dob: '2009-11-10', gender: 'Putra', weight: 62, kontingen: 'Lemkari Bone Academy', classes: ['Kumite +55 kg Junior Putra'], docType: 'PNG', docName: 'Akte_Fauzan.png', status: 'Menunggu', note: '' },
+    { id: 'A-004', tournamentId: 'T-001', kontingenId: 'K-04', name: 'Putri Maharani', nik: '7372016503170003', dob: '2017-03-25', gender: 'Putri', weight: 28, kontingen: 'Inkanas Parepare Club', classes: ['Kata Perorangan Usia Dini Putri'], docType: 'PDF', docName: 'KK_Putri.pdf', status: 'Ditolak', note: 'Scan dokumen buram, mohon unggah ulang.' },
+    { id: 'A-005', tournamentId: 'T-001', kontingenId: 'K-01', name: 'Bagas Saputra', nik: '7313012202100005', dob: '2010-02-22', gender: 'Putra', weight: 48, kontingen: 'INKAI Wajo Raya', classes: ['Kumite -50 kg Kadet Putra'], docType: 'JPG', docName: 'Akte_Bagas.jpg', status: 'Menunggu', note: '' },
+    { id: 'A-006', tournamentId: 'T-001', kontingenId: 'K-02', name: 'Rendra Kusuma', nik: '7371021406090008', dob: '2009-06-14', gender: 'Putra', weight: 59, kontingen: 'FORKI Makassar Utara', classes: ['Kumite +55 kg Junior Putra'], docType: 'PDF', docName: 'Akte_Rendra.pdf', status: 'Valid', note: '' }
   ],
+
   kataTeams: [
-    { id: 'KT-01', kontingenId: 'K-01', classId: 'C-4', name: 'Inkai Sulsel Alpha', gender: 'Putra', memberIds: ['A-101', 'A-102', 'A-103'], fee: 450000, status: 'Valid' }
+    { id: 'KT-01', name: 'Wajo Alpha Trio', className: 'Kata Beregu Junior Putra', gender: 'Putra', kontingen: 'INKAI Wajo Raya', members: ['Muhammad Alif Hidayat', 'Bagas Saputra', 'Farel Mahendra'], fee: 450000, status: 'Valid' },
+    { id: 'KT-02', name: 'Makassar Garnet', className: 'Kata Beregu Senior Putri', gender: 'Putri', kontingen: 'FORKI Makassar Utara', members: ['Naila Az-Zahra', 'Dina Lestari', 'Ayu Puspita'], fee: 450000, status: 'Menunggu' },
+    { id: 'KT-03', name: 'Bone Warriors', className: 'Kata Beregu Junior Putra', gender: 'Putra', kontingen: 'Lemkari Bone Academy', members: ['Ahmad Fauzan', 'Ilham Akbar', 'Riko Sanjaya'], fee: 450000, status: 'Valid' }
   ],
-  results: [
-    { id: 'R-01', classId: 'C-1', gold: 'K-01', silver: 'K-02', bronze1: 'K-03', bronze2: 'K-02', date: '2026-12-28' },
-    { id: 'R-02', classId: 'C-2', gold: 'K-01', silver: 'K-03', bronze1: 'K-02', bronze2: '', date: '2026-12-28' }
+
+  standings: [
+    { rank: 1, kontingen: 'FORKI Makassar Utara', gold: 9, silver: 5, bronze: 6 },
+    { rank: 2, kontingen: 'INKAI Wajo Raya', gold: 7, silver: 6, bronze: 4 },
+    { rank: 3, kontingen: 'Lemkari Bone Academy', gold: 5, silver: 4, bronze: 7 },
+    { rank: 4, kontingen: 'Inkanas Parepare Club', gold: 3, silver: 5, bronze: 3 },
+    { rank: 5, kontingen: 'BKC Gowa Dojo', gold: 2, silver: 2, bronze: 5 }
   ],
+
+  resultsHistory: [
+    { id: 'R-01', className: 'Kata Perorangan Pemula Putra', gold: 'Muhammad Alif Hidayat (INKAI Wajo)', silver: 'Rendra Kusuma (FORKI Makassar)', bronze: 'Ilham Akbar (Lemkari Bone) & Kevin (BKC Gowa)', mode: 'Juara 3 Bersama', time: '29 Des 2026, 15:20' },
+    { id: 'R-02', className: 'Kumite -53 kg Junior Putri', gold: 'Naila Az-Zahra (FORKI Makassar)', silver: 'Dina Lestari (FORKI Makassar)', bronze: 'Salsa (Inkanas Parepare) & Tia (INKAI Wajo)', mode: 'Juara 3 Bersama', time: '29 Des 2026, 16:45' }
+  ],
+
   admins: [
-    { id: 'ADM-1', name: 'Super Admin Utama', email: 'superadmin@pakarate.id', role: 'superadmin', active: true },
-    { id: 'ADM-2', name: 'Verifikator 1', email: 'admin@pakarate.id', role: 'admin', active: true }
+    { id: 'ADM-01', name: 'Budi Santoso', email: 'budi.verif@pakarate.id', role: 'Admin Verifikator', status: 'Aktif', lastLogin: '29 Des 2026, 17:10' },
+    { id: 'ADM-02', name: 'Nadia Kartika', email: 'nadia.finance@pakarate.id', role: 'Admin Keuangan', status: 'Aktif', lastLogin: '29 Des 2026, 16:02' },
+    { id: 'ADM-03', name: 'Arif Rahman', email: 'arif.docs@pakarate.id', role: 'Admin Verifikator', status: 'Nonaktif', lastLogin: '24 Des 2026, 11:30' }
   ],
-  auditLogs: [
-    { id: 'L-1', action: 'Dokumen Muhammad Rizky divalidasi', actor: 'Verifikator 1', time: '10 menit lalu' },
-    { id: 'L-2', action: 'Pembayaran Inkai Sulawesi Selatan ditandai Lunas', actor: 'Super Admin Utama', time: '1 jam lalu' }
+
+  logs: [
+    { id: 'L-01', action: 'Validasi Dokumen', target: 'Muhammad Alif Hidayat (INKAI Wajo Raya)', status: 'Valid', admin: 'Budi Santoso', time: '12 menit lalu' },
+    { id: 'L-02', action: 'Verifikasi Pembayaran', target: 'FORKI Makassar Utara (Rp 4.900.000)', status: 'Lunas', admin: 'Nadia Kartika', time: '48 menit lalu' },
+    { id: 'L-03', action: 'Tolak Dokumen', target: 'Putri Maharani (Inkanas Parepare)', status: 'Ditolak', admin: 'Budi Santoso', time: '2 jam lalu' },
+    { id: 'L-04', action: 'Pendaftaran Atlet Baru', target: 'Bagas Saputra (INKAI Wajo Raya)', status: 'Menunggu', admin: 'Sistem', time: '3 jam lalu' }
   ]
 };

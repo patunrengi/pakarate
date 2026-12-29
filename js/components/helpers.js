@@ -1,13 +1,14 @@
-export function formatRupiah(num) {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
+export function formatRp(num) {
+  return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
 }
 
-export function maskNik(nik = '') {
-  if (nik.length < 16) return nik;
-  return `${nik.slice(0, 4)}********${nik.slice(12)}`;
+export function maskNIK(nik = '') {
+  if (!nik || nik.length < 16) return nik;
+  return nik.slice(0, 6) + '******' + nik.slice(12);
 }
 
-export function calcAge(dob, refDate) {
+export function calcAge(dob, refDate = '2026-12-30') {
+  if (!dob) return 0;
   const birth = new Date(dob);
   const ref = new Date(refDate);
   let age = ref.getFullYear() - birth.getFullYear();
@@ -16,47 +17,64 @@ export function calcAge(dob, refDate) {
   return age;
 }
 
-export function generateSecurePassword(length = 6) {
-  const lower = 'abcdefghijklmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const nums = '0123456789';
-  const syms = '!@#$%^&*';
-  const all = lower + upper + nums + syms;
-  let pwd = [
-    lower[Math.floor(Math.random() * lower.length)],
-    upper[Math.floor(Math.random() * upper.length)],
-    nums[Math.floor(Math.random() * nums.length)],
-    syms[Math.floor(Math.random() * syms.length)]
-  ];
-  for (let i = pwd.length; i < length; i++) {
-    pwd.push(all[Math.floor(Math.random() * all.length)]);
-  }
-  return pwd.sort(() => Math.random() - 0.5).join('');
-}
-
-export function filterEligibleClasses(classes, athlete, refDate) {
-  const age = calcAge(athlete.dob, refDate);
+export function filterEligibleClasses(classes, { dob, gender, weight }, refDate) {
+  const age = calcAge(dob, refDate);
+  const w = Number(weight || 0);
   return classes.filter(c => {
-    if (c.kind === 'Kata Beregu') return false;
-    if (c.gender !== athlete.gender) return false;
+    if (c.category === 'Kata Beregu') return false;
+    if (c.gender !== gender) return false;
     if (age < c.minAge || age > c.maxAge) return false;
-    if (c.kind === 'Kumite Perorangan' && (athlete.weight < c.minWeight || athlete.weight > c.maxWeight)) return false;
+    if (c.category === 'Kumite Perorangan') {
+      if (w < (c.minWeight ?? 0) || w > (c.maxWeight ?? 999)) return false;
+    }
     return true;
   });
 }
 
-export function computeStandings(state) {
-  const map = {};
-  state.kontingen.forEach(k => {
-    map[k.id] = { id: k.id, name: k.name, city: k.city, gold: 0, silver: 0, bronze: 0, total: 0 };
-  });
-  state.results.forEach(r => {
-    if (map[r.gold]) map[r.gold].gold++;
-    if (map[r.silver]) map[r.silver].silver++;
-    if (r.bronze1 && map[r.bronze1]) map[r.bronze1].bronze++;
-    if (r.bronze2 && map[r.bronze2]) map[r.bronze2].bronze++;
-  });
-  return Object.values(map)
-    .map(x => ({ ...x, total: x.gold + x.silver + x.bronze }))
-    .sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze);
+export function generateSecurePassword(length = 6) {
+  const lowers = 'abcdefghjkmnpqrstuvwxyz';
+  const uppers = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const symbols = '!@#$%&*?';
+  const all = lowers + uppers + digits + symbols;
+  const chars = [
+    lowers[Math.floor(Math.random() * lowers.length)],
+    uppers[Math.floor(Math.random() * uppers.length)],
+    digits[Math.floor(Math.random() * digits.length)],
+    symbols[Math.floor(Math.random() * symbols.length)]
+  ];
+  for (let i = chars.length; i < Math.max(6, length); i++) {
+    chars.push(all[Math.floor(Math.random() * all.length)]);
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+export function copyText(text, toastFn) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => toastFn && toastFn('Berhasil disalin ke clipboard!', 'success'))
+      .catch(() => fallbackCopy(text, toastFn));
+  } else {
+    fallbackCopy(text, toastFn);
+  }
+}
+
+function fallbackCopy(text, toastFn) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    toastFn && toastFn('Berhasil disalin ke clipboard!', 'success');
+  } catch {
+    toastFn && toastFn('Gagal menyalin teks.', 'error');
+  }
+  document.body.removeChild(ta);
 }
