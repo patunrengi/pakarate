@@ -1,0 +1,97 @@
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --primary: #d62828;
+  --primary-hover: #b81f1f;
+  --primary-soft: rgba(214, 40, 40, 0.14);
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.14);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.14);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.14);
+  --info: #0284c7;
+  --info-soft: rgba(2, 132, 199, 0.14);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+  --transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* DARK THEME (DEFAULT) */
+[data-theme="dark"] {
+  --bg-body: radial-gradient(circle at 10% 10%, #1a1f29 0%, #0d1016 55%, #090b10 100%);
+  --bg-surface: rgba(24, 28, 37, 0.72);
+  --bg-surface-solid: #181c25;
+  --bg-elevated: rgba(34, 40, 52, 0.85);
+  --bg-input: rgba(14, 17, 23, 0.65);
+  --border-soft: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+  --shadow-neu: 8px 8px 20px rgba(0, 0, 0, 0.45), -4px -4px 12px rgba(255, 255, 255, 0.03);
+  --shadow-neu-sm: 4px 4px 12px rgba(0, 0, 0, 0.35), -2px -2px 8px rgba(255, 255, 255, 0.025);
+  --glass-bg: rgba(20, 24, 32, 0.68);
+  --nav-bg: rgba(17, 21, 28, 0.82);
+}
+
+/* LIGHT THEME */
+[data-theme="light"] {
+  --bg-body: radial-gradient(circle at 10% 10%, #ffffff 0%, #eef2f6 55%, #e2e8f0 100%);
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-solid: #ffffff;
+  --bg-elevated: rgba(248, 250, 252, 0.92);
+  --bg-input: rgba(241, 245, 249, 0.9);
+  --border-soft: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --shadow-neu: 10px 10px 24px rgba(148, 163, 184, 0.28), -6px -6px 18px rgba(255, 255, 255, 0.85);
+  --shadow-neu-sm: 4px 4px 12px rgba(148, 163, 184, 0.22), -3px -3px 10px rgba(255, 255, 255, 0.8);
+  --glass-bg: rgba(255, 255, 255, 0.76);
+  --nav-bg: rgba(255, 255, 255, 0.86);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background: var(--bg-body);
+  background-attachment: fixed;
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text-main);
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
